@@ -1,0 +1,48 @@
+name: "설치 및 사용 후기 / Field report"
+description: "설치 중 막힌 단계나 실제 사용 경험을 알려 주세요. Tell us how far you got."
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        한국어나 영어로 작성해 주세요. 이 글은 공개됩니다. 실제 사이트 주소, 이메일, IP, 비밀번호, 토큰, 원본 로그, `.env` 및 취약점 세부 내용은 올리지 마세요.
+        Korean or English is welcome. This is public. Omit site URLs, emails, IPs, secrets, raw logs, environment files and vulnerability details.
+  - type: dropdown
+    id: stage
+    attributes:
+      label: "진행 단계 / Furthest step reached"
+      options:
+        - "설치 중 멈춤 / Could not finish setup"
+        - "실행했지만 첫 검사 전 / Started the app, no check yet"
+        - "첫 검사 확인 / Saw the first result"
+        - "반복 사용 중 / Using it regularly"
+        - "사용 후 중단 / Tried it and stopped"
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: "설치 환경 / Setup environment"
+      options:
+        - "Windows PowerShell"
+        - "Windows WSL2"
+        - "Linux"
+        - "macOS"
+        - "기타 / Other"
+  - type: input
+    id: duration
+    attributes:
+      label: "사용 기간 / Time used"
+      placeholder: "한 번 실행, 3일, 2주 / One session, 3 days, 2 weeks"
+  - type: textarea
+    id: experience
+    attributes:
+      label: "경험한 일 / What happened?"
+      description: "무엇을 해 봤고 어떤 점이 도움이 됐거나 어려웠나요? What did you try? What helped or got in your way?"
+      placeholder: "처음 막힌 단계나 실제로 확인한 결과를 한두 문장으로 적어 주세요."
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        나중에 계속 써 본 결과는 이 글에 댓글로 남겨 주세요. Please add follow-ups to this issue.

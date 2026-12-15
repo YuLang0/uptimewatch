@@ -1,0 +1,28 @@
+name: "기능 제안 / Feature request"
+description: "지금 불편한 작업과 원하는 결과를 설명해 주세요. Describe a task you would like to improve."
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        한국어나 영어로 작성해 주세요. 이 글은 공개됩니다. 실제 사이트 주소, 이메일, IP, 비밀번호, 토큰, 원본 로그, `.env` 및 취약점 세부 내용은 올리지 마세요.
+        Korean or English is welcome. This is public. Omit site URLs, emails, IPs, secrets, raw logs, environment files and vulnerability details.
+  - type: textarea
+    id: problem
+    attributes:
+      label: "현재 겪는 불편 / Current problem"
+      description: "무슨 작업을 할 때 불편했나요? What are you trying to do?"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "원하는 결과 / Desired outcome"
+      description: "어떻게 달라지면 도움이 될까요? What would a good result look like?"
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: "현재 사용하는 방법 / Workaround"
+      description: "지금은 어떻게 해결하고 계신가요? How do you handle this today?"
