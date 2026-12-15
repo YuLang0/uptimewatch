@@ -1,5 +1,7 @@
 # UptimeWatch — 웹사이트 가동률 및 장애 감지 서비스
 
+**한국어** · [English](README.en.md) · [기여 안내](CONTRIBUTING.md) · [변경 이력](CHANGELOG.md) · [MIT 라이선스](LICENSE)
+
 [![CI](https://github.com/YuLang0/uptimewatch/actions/workflows/ci.yml/badge.svg)](https://github.com/YuLang0/uptimewatch/actions/workflows/ci.yml)
 
 내가 관리하는 웹사이트에 **실제 HTTP/HTTPS 요청**을 주기적으로 보내 응답 상태·응답 시간·TLS 인증서 만료일을 기록하고,
@@ -12,11 +14,11 @@
 | 작업자 | APScheduler(AsyncIO) + DB 기반 스케줄(`monitors.next_check_at`) |
 | 데이터베이스 | PostgreSQL 16 |
 | 배포 | Docker Compose (db · migrate · api · worker · web(nginx) · caddy(선택)) |
-| 테스트 | Pytest(백엔드 151개) · Vitest(28개) · Playwright E2E(7개) |
+| 테스트 | Pytest · Vitest · Playwright E2E · [과거 실행 결과](TEST_RESULTS.md) |
 
-> **바로 실행:** `./scripts/setup.sh` → <http://localhost:8080> (자세한 내용은 [3. 빠른 시작](#3-빠른-시작-docker-compose))
->
-> **서버 배포:** 오라클 클라우드 무료 서버에 올리는 단계별 안내 → [docs/deploy-oracle.md](docs/deploy-oracle.md)
+[첫 검사까지 따라 하기](#3-빠른-시작-docker-compose) · [설치 및 사용 후기](https://github.com/YuLang0/uptimewatch/issues/new?template=usage.yml) · [버그 신고](https://github.com/YuLang0/uptimewatch/issues/new?template=bug.yml) · [기능 제안](https://github.com/YuLang0/uptimewatch/issues/new?template=feature.yml)
+
+서버에서 운영할 때는 [HTTPS 설정](#5-https-리버스-프록시)과 [Oracle Cloud 배포 안내](docs/deploy-oracle.md)를 참고하세요.
 
 | 대시보드 | 모니터 상세(다크 모드) | 공개 상태 페이지 |
 |---|---|---|
@@ -101,28 +103,73 @@ uptimewatch/
 
 ## 3. 빠른 시작 (Docker Compose)
 
-### 방법 A — 스크립트 한 번 (권장, Linux·macOS·Windows WSL2)
+### 설치 준비
 
-```bash
-unzip uptimewatch.zip && cd uptimewatch
-./scripts/setup.sh
+Git과 Docker Compose v2가 필요합니다. Docker를 실행한 뒤 새 터미널에서 아래 명령을 입력하세요.
+이미 저장소를 받았다면 `docker-compose.yml`이 있는 폴더에서 방법 A와 B 중 하나만 선택하세요.
+
+```sh
+git clone https://github.com/YuLang0/uptimewatch.git
+cd uptimewatch
+docker compose version
 ```
-`.env` 가 없으면 `.env.example` 을 복사해 **DB 비밀번호·SECRET_KEY 를 무작위로 채우고**, 이미지를 빌드해 전체 서비스를 띄운 뒤
-헬스체크까지 확인합니다. 완료되면 <http://localhost:8080> 에서 회원가입 → '새 모니터'로 사이트를 등록하세요.
 
-### 방법 B — 직접 실행 (Windows PowerShell 등)
+### 방법 A — Linux, macOS, Windows WSL2
+
+Bash, curl, Python 3 또는 OpenSSL이 필요합니다. 처음 실행할 때만 `.env`를 만들고 두 비밀값을 자동으로 설정합니다.
+기존 `.env`가 있다면 예시 비밀번호가 남아 있지 않은지 확인하세요.
 
 ```bash
-cp .env.example .env
-# .env 에서 POSTGRES_PASSWORD, SECRET_KEY 를 반드시 긴 임의 문자열로 변경
-python3 -c "import secrets; print(secrets.token_urlsafe(48))"   # 값 생성용
+bash scripts/setup.sh
+```
 
+### 방법 B — Windows PowerShell
+
+처음 설치할 때 아래 블록으로 `.env`를 만드세요. DB 비밀번호와 앱 비밀 키는 따로 생성되며 화면에 표시되지 않습니다.
+기존 `.env`가 있으면 이 블록을 건너뛰고 설정을 확인하세요. `.env`는 공유하거나 커밋하지 마세요.
+
+```powershell
+# PowerShell, in the repository root
+if (Test-Path -LiteralPath .env) { throw 'An .env file already exists. Keep it and review its settings.' }
+$envText = Get-Content -LiteralPath .env.example -Raw -Encoding UTF8 -ErrorAction Stop
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    foreach ($key in 'POSTGRES_PASSWORD', 'SECRET_KEY') {
+        $bytes = [byte[]]::new(32)
+        $rng.GetBytes($bytes)
+        $hex = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+        $envText = $envText -replace "(?m)^$key=[^\r\n]*", "$key=$hex"
+    }
+    $data = [Text.Encoding]::UTF8.GetBytes($envText)
+    $file = [IO.File]::Open((Join-Path $PWD '.env'), 'CreateNew', 'Write')
+    try { $file.Write($data, 0, $data.Length) } finally { $file.Dispose() }
+} finally { $rng.Dispose() }
+```
+
+이제 컨테이너를 시작합니다. 설정 검증이 실패하면 오류를 먼저 해결하세요.
+
+```powershell
+docker compose config -q
 docker compose up -d --build
-docker compose ps          # api·worker 가 healthy 인지 확인
-# 브라우저: http://localhost:8080
+docker compose ps
 ```
 
-시작 순서: `db`(healthy) → `migrate`(alembic upgrade head, 1회 실행 후 종료) → `api`·`worker` → `web`.
+### 첫 검사 확인
+
+1. [API와 DB](http://localhost:8080/api/health), [검사 작업자](http://localhost:8080/api/health/worker)에서 각각 `{"status":"ok"}`가 나오는지 확인하세요. 시작 직후에는 작업자의 첫 신호가 도착하기까지 잠시 걸립니다.
+2. [대시보드](http://localhost:8080)에서 계정을 만들고 **새 모니터**를 누르세요. 직접 관리하거나 검사 허가를 받은 공개 사이트의 이름과 주소를 입력하세요. 비밀번호나 토큰이 든 URL은 사용하지 마세요.
+3. 기본 확인 주기 5분과 **저장 후 바로 검사 시작**을 유지하고 **모니터 추가**를 누르세요. 상세 화면에 마지막 검사 시각과 결과가 표시되면 첫 검사가 끝난 것입니다. 이메일을 설정하지 않아도 결과를 볼 수 있습니다.
+4. 도움이 됐던 점이나 막힌 단계를 [설치 및 사용 후기](https://github.com/YuLang0/uptimewatch/issues/new?template=usage.yml)에 남겨 주세요. 사이트 주소나 계정 정보는 필요하지 않습니다.
+
+**상태 페이지를 시험하려면** [상태 페이지](http://localhost:8080/status-pages)에서 **새 상태 페이지**를 선택하세요.
+제목과 주소(예시 `demo-status`)를 정하고 **모니터 추가** 후 공개 이름을 확인하세요. 처음에는 내부 이름이 복사됩니다.
+제목, 설명, 공개 이름에서 민감한 정보를 지운 뒤 공개해도 되는 항목만 고르세요.
+**공개 페이지 게시**를 켜고 저장하면 로그아웃한 창에서 [예시 주소](http://localhost:8080/status/demo-status)로 확인할 수 있습니다.
+기본 설정에서는 같은 컴퓨터에서만 접속할 수 있습니다. 게시를 끄면 해당 주소는 404를 반환합니다.
+
+**결과가 안 뜬다면** `docker compose ps -a`로 상태를 확인하세요. `migrate`가 종료 코드 0으로 끝나는 것은 정상입니다.
+`api` 또는 `worker` 상태가 계속 비정상이면 `docker compose logs --tail=50 api worker`로 원인을 살펴보세요.
+공개 이슈에는 민감한 값을 지운 오류 요약만 올려 주세요.
 
 ### 자주 쓰는 명령
 
@@ -365,15 +412,17 @@ cd ../frontend && npm install && npm run dev  # http://localhost:5173 (/api → 
 실제 외부 사이트에 부하를 주지 않도록 **모든 실패·복구 시나리오는 로컬 모의 HTTP(S) 서버와 모의 SMTP 서버**로 재현합니다.
 가짜 DNS 리졸버로 DNS 오류·내부 주소 응답·DNS 재바인딩을 재현합니다.
 
+**테스트는 전용 DB를 초기화합니다.** [기여 안내](CONTRIBUTING.md)에서 테스트 DB와 의존성을 준비한 뒤 저장소 최상위 폴더에서 실행하세요. 운영 DB를 연결하지 마세요.
+
 ```bash
 # 백엔드 (PostgreSQL 테스트 DB uptimewatch_test 필요)
-cd backend && pytest -q
+(cd backend && pytest -q)
 
 # 프론트엔드 단위/컴포넌트
-cd frontend && npm test
+(cd frontend && npm test)
 
 # E2E (모의 대상 서버 + API + 작업자 + 빌드된 프론트엔드를 자동 기동, DB uptimewatch_e2e 필요)
-cd frontend && npx playwright test
+(cd frontend && npx playwright test)
 ```
 
 | 요구 항목 | 테스트 |
@@ -393,7 +442,7 @@ cd frontend && npx playwright test
 | 재시작 후 재개 | `test_worker.py::test_resume_after_restart`, 두 작업자 중복 선점 방지 |
 | 프론트엔드 E2E | 등록→정상→일시 실패→장애→복구→알림, SSRF 입력, 공개 페이지 정보 비노출, 사용자 분리, 이메일 미연동·테스트 알림, 다크 모드, 모바일 |
 
-실행 결과는 [`TEST_RESULTS.md`](TEST_RESULTS.md) 에 정리했습니다.
+과거 실행 결과는 [TEST_RESULTS.md](TEST_RESULTS.md), 최신 실행 상태는 [GitHub Actions](https://github.com/YuLang0/uptimewatch/actions/workflows/ci.yml)에서 확인하세요.
 
 ### CI (GitHub Actions)
 `main` 에 push 하거나 PR 을 열면 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 이 자동으로 실행됩니다.
@@ -430,3 +479,7 @@ cd frontend && npx playwright test
 - 검사는 작업자가 위치한 네트워크에서 수행됩니다. 단일 지역 관측이므로 지역별 장애는 구분하지 않습니다.
 - TLS 를 중간에서 복호화하는 프록시를 거치는 환경에서는 인증서 만료일이 프록시가 제시한 인증서 기준으로 기록됩니다.
 - 원본 검사 결과는 `CHECK_RETENTION_DAYS`(기본 90일) 후 삭제되므로 90일보다 긴 일별 막대는 표시하지 않습니다. 장애 기록은 삭제하지 않습니다.
+
+## 라이선스
+
+YuLang0이 권리를 가진 코드와 문서에는 [MIT 라이선스](LICENSE)가 적용됩니다. 외부 라이브러리와 제3자 자료에는 각각의 라이선스가 적용됩니다.

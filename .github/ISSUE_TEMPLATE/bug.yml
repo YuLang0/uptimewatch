@@ -1,0 +1,42 @@
+name: "오류 신고 / Bug report"
+description: "문제가 발생한 환경과 재현 과정을 알려 주세요. Help reproduce a problem."
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        한국어나 영어로 작성해 주세요. 이 글은 공개됩니다. 실제 사이트 주소, 이메일, IP, 비밀번호, 토큰, 원본 로그, `.env` 및 취약점 세부 내용은 올리지 마세요.
+        Korean or English is welcome. This is public. Omit site URLs, emails, IPs, secrets, raw logs, environment files and vulnerability details.
+  - type: input
+    id: environment
+    attributes:
+      label: "실행 환경 / Environment"
+      description: "운영체제, 설치 방법, 관련 브라우저 또는 Compose 버전 / OS, setup method, browser or Compose version"
+      placeholder: "Windows 11, PowerShell, Docker Compose v2"
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: "버전 또는 커밋 / Version or commit"
+      description: "저장소 폴더에서 git rev-parse --short HEAD 실행 / Run git rev-parse --short HEAD in the checkout"
+  - type: textarea
+    id: steps
+    attributes:
+      label: "재현 순서 / Steps to reproduce"
+      description: "문제가 발생하기 직전까지의 순서를 적어 주세요. Which actions led to the problem?"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "기대했던 결과 / Expected result"
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "실제 결과 / Actual result"
+      description: "민감한 정보를 제거한 오류 요약만 포함하세요. Include only a redacted error summary."
+    validations:
+      required: true
